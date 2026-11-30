@@ -491,6 +491,11 @@ void tcp_ext_arg_set(struct tcp_pcb *pcb, u8_t id, void *arg);
 void *tcp_ext_arg_get(const struct tcp_pcb *pcb, u8_t id);
 #endif
 
+#if LWIP_TESTMODE
+u16_t tcp_get_port(void);
+void tcp_set_port(u16_t port);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

@@ -2693,4 +2693,18 @@ tcp_ext_arg_invoke_callbacks_passive_open(struct tcp_pcb_listen *lpcb, struct tc
 }
 #endif /* LWIP_TCP_PCB_NUM_EXT_ARGS */
 
+#if LWIP_TESTMODE
+u16_t
+tcp_get_port(void)
+{
+  return tcp_port;
+}
+
+void
+tcp_set_port(u16_t port)
+{
+  tcp_port = port;
+}
+#endif /* LWIP_TESTMODE */
+
 #endif /* LWIP_TCP */

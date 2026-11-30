@@ -1781,6 +1781,51 @@ START_TEST(test_tcp_syn_rcvd_ack_seq_window)
 }
 END_TEST
 
+/* ensure that locally assigned port stays within iana limits */
+START_TEST(test_tcp_new_port_overflow)
+{
+  struct netif netif;
+  u16_t port;
+  struct tcp_pcb *pcb;
+  err_t err;
+
+  test_tcp_init_netif(&netif, NULL, &test_local_ip, &test_netmask);
+
+  /* initial state */
+  port = tcp_get_port();
+  EXPECT(port >= 0xc000);
+
+  /* expect tcp_bind() to allocates a new port */
+  pcb = tcp_new();
+  EXPECT_RET(pcb != NULL);
+  err = tcp_bind(pcb, &netif.ip_addr, 0);
+  EXPECT(err == ERR_OK);
+
+  EXPECT(tcp_get_port() != port);
+  port = tcp_get_port();
+
+  EXPECT(pcb->local_port >= 0xc000); /* 49152 */
+
+  err = tcp_close(pcb);
+  EXPECT(err == ERR_OK);
+
+  /* force tcp initial port to change */
+  tcp_set_port(0xffff);
+  EXPECT(port != 0xffff);
+  EXPECT(tcp_get_port() == 0xffff);
+
+  pcb = tcp_new();
+  EXPECT_RET(pcb != NULL);
+  err = tcp_bind(pcb, &netif.ip_addr, 0);
+  EXPECT(err == ERR_OK);
+
+  EXPECT(pcb->local_port >= 0xc000); /* 49152 */
+
+  err = tcp_close(pcb);
+  EXPECT(err == ERR_OK);
+}
+END_TEST
+
 /** Create the suite including all tests for this module */
 Suite *
 tcp_suite(void)
@@ -1807,7 +1852,8 @@ tcp_suite(void)
     TESTFUNC(test_tcp_zwp_timeout),
     TESTFUNC(test_tcp_zwp_timeout_link_down),
     TESTFUNC(test_tcp_persist_split),
-    TESTFUNC(test_tcp_syn_rcvd_ack_seq_window)
+    TESTFUNC(test_tcp_syn_rcvd_ack_seq_window),
+    TESTFUNC(test_tcp_new_port_overflow),
   };
   return create_suite("TCP", tests, sizeof(tests)/sizeof(testfunc), tcp_setup, tcp_teardown);
 }
